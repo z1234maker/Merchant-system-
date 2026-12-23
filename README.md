@@ -2,13 +2,22 @@
 
 نظام محاسبي وتجاري متعدد المنصات، يستهدف تطبيقين مستقلين: Android وWindows Desktop، مع مشاركة منطق الأعمال والبيانات عبر Kotlin Multiplatform وCompose Multiplatform.
 
-> المستودع في مرحلة التأسيس والتنفيذ. لا تعتبر ملفات البناء وحدها دليلاً على وجود إصدار APK أو مثبت Windows جاهز.
+> المشروع في مرحلة التأسيس والتنفيذ. لم يصدر بعد APK أو مثبت Windows معتمد.
 
 ## المنصات
 - Android: تطبيق APK عبر Android Gradle Plugin.
 - Windows: تطبيق Desktop ومثبت عبر Compose Multiplatform.
 - منطق مشترك في وحدة shared.
-- قاعدة بيانات محلية لكل جهاز، مع مزامنة Supabase عند توفر الإنترنت.
+- SQLite محلي على كل جهاز، مع مزامنة Supabase عند توفر الإنترنت.
+
+## ما تم تأسيسه
+- وحدة تطبيق Compose Multiplatform تستهدف Android وJVM Desktop.
+- واجهة تشغيل أولية مشتركة باللغتين العربية واتجاه واجهة قابل للتطوير.
+- SQLDelight لتخزين SQLite على Android وWindows.
+- نماذج مشتركة للأصناف ووحدات الأصناف.
+- جداول محلية أولية للأصناف والوحدات وعمليات المزامنة الصادرة.
+- GitHub Actions لبناء APK وحزمة Windows ورفعها كـ artifacts.
+- قاعدة Supabase بها 29 جدولاً، وجميع جداول public مفعّل عليها RLS.
 
 ## الوحدات المستهدفة
 - الأصناف والتصنيفات والوحدات المتعددة والباركود وقوائم الأسعار.
@@ -26,21 +35,25 @@
 6. لا تضع service_role أو مفاتيح سرية داخل تطبيق العميل.
 
 ## أوامر البناء
-يتطلب JDK 17 وGradle 8.13 أو أحدث متوافقاً مع إعدادات المشروع.
+يتطلب JDK 17 وGradle 8.13:
 
 ```bash
+gradle :shared:jvmTest
 gradle :composeApp:assembleDebug
 gradle :composeApp:packageDistributionForCurrentOS
-gradle :shared:jvmTest
 ```
 
-الأمر الثاني ينتج حزمة Windows عند تشغيله على Windows. حزمة APK تنتج من المهمة الأولى.
+- أمر assembleDebug ينتج APK Android.
+- أمر packageDistributionForCurrentOS ينتج حزمة Windows عند تشغيله على Windows.
+- ملفات CI الناجحة تُرفع كـ GitHub Actions artifacts.
 
 ## حالة التنفيذ
-- [x] مستودع وهيكل Kotlin Multiplatform أولي.
-- [x] تعريف هدف Android وWindows في وحدة التطبيق.
-- [x] واجهة تشغيل أولية مشتركة.
-- [ ] SQLite ومستودعات البيانات المحلية.
-- [ ] استكمال سياسات RLS واختبارات المزامنة.
-- [ ] وحدات الأعمال والواجهات التفصيلية.
-- [ ] اختبار إصدار APK ومثبت Windows.
+- [x] تأسيس المشروع متعدد المنصات.
+- [x] إعداد هدف Android وWindows Desktop.
+- [x] إضافة SQLite/SQLDelight وطبقة إنشاء driver لكل منصة.
+- [x] إضافة جداول العملاء والموردين والمشتريات والصناديق والبنوك والحركات المالية وسجل التدقيق في Supabase.
+- [x] تفعيل RLS على الجداول الجديدة والتحقق من تفعيلها على كل جداول public.
+- [ ] اختبار عزل المؤسسات عملياً بمستخدمين مختلفين.
+- [ ] إكمال طبقة مزامنة Outbox/Inbox واختبارات التعارض.
+- [ ] استكمال قواعد الترحيل المحاسبي والمخزني.
+- [ ] بناء APK ومثبت Windows والتحقق من نجاح CI.
