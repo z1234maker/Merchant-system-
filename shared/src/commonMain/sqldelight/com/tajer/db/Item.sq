@@ -10,11 +10,8 @@ CREATE TABLE Item (
   createdAt TEXT NOT NULL
 );
 
-CREATE UNIQUE INDEX Item_organization_sku
-ON Item(organizationId, sku);
-
-CREATE INDEX Item_organization_name
-ON Item(organizationId, name);
+CREATE UNIQUE INDEX Item_organization_sku ON Item(organizationId, sku);
+CREATE INDEX Item_organization_name ON Item(organizationId, name);
 
 CREATE TABLE ItemUnit (
   id TEXT NOT NULL PRIMARY KEY,
@@ -60,27 +57,12 @@ WHERE organizationId = :organizationId AND itemId = :itemId
 ORDER BY isBase DESC, unitName COLLATE NOCASE;
 
 upsertItem:
-INSERT INTO Item(id, organizationId, sku, name, categoryId, itemType, tracksInventory, isActive, createdAt)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-  sku = excluded.sku,
-  name = excluded.name,
-  categoryId = excluded.categoryId,
-  itemType = excluded.itemType,
-  tracksInventory = excluded.tracksInventory,
-  isActive = excluded.isActive;
+INSERT OR REPLACE INTO Item(id, organizationId, sku, name, categoryId, itemType, tracksInventory, isActive, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 upsertItemUnit:
-INSERT INTO ItemUnit(id, organizationId, itemId, unitId, unitName, conversionToBase, isBase, isPurchase, isSales, barcode)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-  unitId = excluded.unitId,
-  unitName = excluded.unitName,
-  conversionToBase = excluded.conversionToBase,
-  isBase = excluded.isBase,
-  isPurchase = excluded.isPurchase,
-  isSales = excluded.isSales,
-  barcode = excluded.barcode;
+INSERT OR REPLACE INTO ItemUnit(id, organizationId, itemId, unitId, unitName, conversionToBase, isBase, isPurchase, isSales, barcode)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 enqueueSync:
 INSERT INTO SyncOutbox(id, organizationId, deviceId, entityType, entityId, operation, payload, idempotencyKey, createdAt)
