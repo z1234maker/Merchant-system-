@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
@@ -175,7 +174,7 @@ private fun CatalogScreen(catalog: List<ItemRow>, search: String, onSearch: (Str
         Button(onClick = onAdd) { Text("+ صنف جديد") }
     }
     androidx.compose.material3.OutlinedTextField(search, onSearch, Modifier.fillMaxWidth(), label = { Text("بحث بالاسم أو رمز الصنف") }, singleLine = true)
-    Card(Modifier.weight(1f).fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(Modifier.fillMaxWidth().height(420.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("رمز الصنف", fontWeight = FontWeight.Bold)
