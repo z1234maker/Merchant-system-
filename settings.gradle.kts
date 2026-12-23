@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Tajer-System"
-include(":shared")
+include(":shared", ":composeApp")
