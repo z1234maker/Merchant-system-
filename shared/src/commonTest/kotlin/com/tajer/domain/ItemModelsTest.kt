@@ -7,14 +7,14 @@ import kotlin.test.assertTrue
 class ItemModelsTest {
     @Test
     fun itemSupportsMultipleUnitsAndBaseUnit() {
-        val item = Item(
+        val item = CatalogItemDefinition(
             id = "item-1",
             organizationId = "org-1",
             sku = "SKU-001",
             name = "قهوة",
             units = listOf(
-                ItemUnit("iu-1", "u-1", "حبة", "1", isBase = true, isSales = true),
-                ItemUnit("iu-2", "u-2", "كرتون", "24", isPurchase = true, isSales = true)
+                CatalogItemUnitDefinition("iu-1", "u-1", "حبة", "1", isBase = true, isSales = true),
+                CatalogItemUnitDefinition("iu-2", "u-2", "كرتون", "24", isPurchase = true, isSales = true)
             )
         )
 
