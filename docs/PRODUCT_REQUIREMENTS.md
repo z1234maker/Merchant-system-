@@ -17,6 +17,14 @@
 7. Currency, tax, fiscal year, rounding, and document numbering are configurable; country-specific tax behaviour must be validated before production deployment.
 8. Backups, restore drills, migration paths, observability, and exportability are release requirements.
 
+## Confirmed business model: mixed retail, wholesale, and distribution
+- A single shared item/customer/stock/accounting core serves all three channels.
+- Retail: POS, barcode checkout, quick cash/card/mixed tender, receipt printing, cashier shifts and returns.
+- Wholesale: customer-specific price lists, quantity breaks, credit limits, quotations, orders, delivery notes, partial invoicing and collections.
+- Distribution: sales representatives, route/territory assignment, van/route stock, dispatch/return settlement, customer visits, collections and commission controls.
+- Channel, branch, salesperson, warehouse, and cost center are reportable dimensions; channel-specific pricing and permissions must not fork the inventory ledger.
+- A single sale/return posting engine handles all channels and produces consistent stock, receivable, revenue, tax, and COGS effects.
+
 ## Functional scope
 
 ### 1. Organization, branches, users, and security
