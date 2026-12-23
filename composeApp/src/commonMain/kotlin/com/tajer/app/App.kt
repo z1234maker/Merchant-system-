@@ -155,7 +155,7 @@ private fun MetricCard(label: String, value: String, icon: String, modifier: Mod
 
 @Composable
 private fun QuickCard(title: String, detail: String, modifier: Modifier, onClick: () -> Unit) {
-    Card(modifier, onClick = onClick, colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Card(onClick = onClick, modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = Navy, fontWeight = FontWeight.Bold)
             Text(detail, color = Color(0xFF64748B), style = MaterialTheme.typography.bodySmall)
