@@ -38,6 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.tajer.data.CatalogItemRecord
+import com.tajer.data.ItemCatalogRepository
+import com.tajer.data.isNonNegativeDecimal
+import com.tajer.data.newLocalItemId
 
 private val Navy = Color(0xFF10294B)
 private val Teal = Color(0xFF079B98)
@@ -45,7 +49,7 @@ private val Canvas = Color(0xFFF3F6FA)
 private val Amber = Color(0xFFF2A52B)
 
 private data class Module(val id: String, val title: String, val icon: String)
-private data class ItemRow(val sku: String, val name: String, val unit: String, val barcode: String, val price: String, val active: Boolean = true)
+private const val LOCAL_ORGANIZATION_ID = "local-organization"
 
 private val modules = listOf(
     Module("home", "الرئيسية", "⌂"),
@@ -64,9 +68,11 @@ private val modules = listOf(
 )
 
 @Composable
-fun App() {
+fun App(itemRepository: ItemCatalogRepository) {
     var selected by remember { mutableStateOf("home") }
-    val catalog = remember { mutableStateListOf<ItemRow>() }
+    val catalog = remember(itemRepository) {
+        mutableStateListOf<CatalogItemRecord>().apply { addAll(itemRepository.list(LOCAL_ORGANIZATION_ID)) }
+    }
     var search by remember { mutableStateOf("") }
     var showAdd by remember { mutableStateOf(false) }
 
@@ -100,8 +106,12 @@ fun App() {
                         Text("● محلي", Modifier.background(Color(0xFFE0F5F2), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 8.dp), color = Teal, style = MaterialTheme.typography.labelLarge)
                     }
                     when (selected) {
-                        "home" -> Dashboard(catalog.size) { selected = it }
-                        "items" -> CatalogScreen(catalog, search, { search = it }, { showAdd = true }, { index -> catalog[index] = catalog[index].copy(active = false) })
+                        "home" -> Dashboard(catalog.count { it.isActive }) { selected = it }
+                        "items" -> CatalogScreen(catalog, search, { search = it }, { showAdd = true }, { id ->
+                            itemRepository.deactivate(LOCAL_ORGANIZATION_ID, id)
+                            val index = catalog.indexOfFirst { it.id == id }
+                            if (index >= 0) catalog[index] = catalog[index].copy(isActive = false)
+                        })
                         else -> ModulePlaceholder(modules.first { it.id == selected })
                     }
                 }
@@ -109,9 +119,13 @@ fun App() {
         }
         if (showAdd) {
             AddItemDialog(onDismiss = { showAdd = false }, onSave = { row ->
-                if (catalog.none { it.sku.equals(row.sku, ignoreCase = true) }) {
-                    catalog.add(row)
-                    showAdd = false
+                when {
+                    catalog.any { it.sku.equals(row.sku, ignoreCase = true) } -> "رمز الصنف مستخدم بالفعل في هذه المؤسسة."
+                    else -> runCatching {
+                        itemRepository.save(row)
+                        catalog.add(row)
+                        showAdd = false
+                    }.fold(onSuccess = { null }, onFailure = { "تعذر حفظ الصنف: ${it.message ?: "خطأ في قاعدة البيانات"}" })
                 }
             })
         }
@@ -165,7 +179,7 @@ private fun QuickCard(title: String, detail: String, modifier: Modifier, onClick
 }
 
 @Composable
-private fun CatalogScreen(catalog: List<ItemRow>, search: String, onSearch: (String) -> Unit, onAdd: () -> Unit, onDeactivate: (Int) -> Unit) {
+private fun CatalogScreen(catalog: List<CatalogItemRecord>, search: String, onSearch: (String) -> Unit, onAdd: () -> Unit, onDeactivate: (String) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column {
             Text("الأصناف والوحدات", color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -182,7 +196,7 @@ private fun CatalogScreen(catalog: List<ItemRow>, search: String, onSearch: (Str
                 Text("الوحدة / السعر", fontWeight = FontWeight.Bold)
                 Text("الحالة", fontWeight = FontWeight.Bold)
             }
-            val visible = catalog.withIndex().filter { (_, item) -> item.active && (search.isBlank() || item.name.contains(search, true) || item.sku.contains(search, true)) }
+            val visible = catalog.withIndex().filter { (_, item) -> item.isActive && (search.isBlank() || item.name.contains(search, true) || item.sku.contains(search, true)) }
             if (visible.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(if (catalog.isEmpty()) "لا توجد أصناف بعد. ابدأ بإضافة أول صنف." else "لا توجد نتائج مطابقة.", color = Color(0xFF64748B))
@@ -194,19 +208,19 @@ private fun CatalogScreen(catalog: List<ItemRow>, search: String, onSearch: (Str
                         Row(Modifier.fillMaxWidth().background(Canvas, RoundedCornerShape(8.dp)).padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(item.sku, color = Navy)
                             Text(item.name, color = Navy)
-                            Text(item.unit + " • " + item.price, color = Color(0xFF475569))
-                            TextButton(onClick = { onDeactivate(indexed.index) }) { Text("تعطيل", color = Color(0xFFB45309)) }
+                            Text(item.unitName + " • " + (item.salePrice ?: "—"), color = Color(0xFF475569))
+                            TextButton(onClick = { onDeactivate(item.id) }) { Text("تعطيل", color = Color(0xFFB45309)) }
                         }
                     }
                 }
             }
         }
     }
-    Text("الحفظ في هذه المرحلة داخل جلسة التطبيق فقط؛ ربط SQLite والمزامنة والتحقق المالي لم يكتمل بعد.", color = Color(0xFF9A6500), style = MaterialTheme.typography.bodySmall)
+    Text("الأصناف محفوظة محلياً في SQLite على هذا الجهاز. المشاركة بين الأجهزة والمزامنة السحابية لم تُفعّلا بعد.", color = Color(0xFF9A6500), style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable
-private fun AddItemDialog(onDismiss: () -> Unit, onSave: (ItemRow) -> Unit) {
+private fun AddItemDialog(onDismiss: () -> Unit, onSave: (CatalogItemRecord) -> String?) {
     var sku by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var unit by remember { mutableStateOf("حبة") }
@@ -229,8 +243,20 @@ private fun AddItemDialog(onDismiss: () -> Unit, onSave: (ItemRow) -> Unit) {
         confirmButton = {
             Button(onClick = {
                 if (sku.isBlank() || name.isBlank() || unit.isBlank()) error = "الرمز والاسم والوحدة حقول مطلوبة"
-                else if (price.isNotBlank() && price.toDoubleOrNull() == null) error = "أدخل سعراً رقمياً صحيحاً"
-                else onSave(ItemRow(sku.trim(), name.trim(), unit.trim(), barcode.trim(), price.ifBlank { "—" }))
+                else if (price.isNotBlank() && !isNonNegativeDecimal(price.trim())) error = "أدخل سعراً عشرياً غير سالب، وبحد أقصى 4 منازل عشرية"
+                else {
+                    val result = onSave(CatalogItemRecord(
+                        id = newLocalItemId(),
+                        organizationId = LOCAL_ORGANIZATION_ID,
+                        sku = sku.trim(),
+                        name = name.trim(),
+                        unitName = unit.trim(),
+                        barcode = barcode.trim().ifBlank { null },
+                        salePrice = price.trim().ifBlank { null },
+                        isActive = true,
+                    ))
+                    if (result != null) error = result
+                }
             }) { Text("حفظ") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } }

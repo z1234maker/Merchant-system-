@@ -5,6 +5,9 @@ CREATE TABLE Item (
   organizationId TEXT NOT NULL,
   sku TEXT NOT NULL,
   name TEXT NOT NULL,
+  unitName TEXT NOT NULL DEFAULT 'قطعة',
+  barcode TEXT,
+  salePrice TEXT,
   categoryId TEXT,
   itemType TEXT NOT NULL DEFAULT 'stock',
   tracksInventory INTEGER AS Boolean NOT NULL DEFAULT 1,
@@ -58,9 +61,22 @@ SELECT * FROM ItemUnit
 WHERE organizationId = :organizationId AND itemId = :itemId
 ORDER BY isBase DESC, unitName COLLATE NOCASE;
 
-upsertItem:
-INSERT OR REPLACE INTO Item(id, organizationId, sku, name, categoryId, itemType, tracksInventory, isActive, createdAt)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+insertItem:
+INSERT INTO Item(id, organizationId, sku, name, unitName, barcode, salePrice, categoryId, itemType, tracksInventory, isActive, createdAt)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'));
+
+updateItem:
+UPDATE Item SET organizationId = ?, sku = ?, name = ?, unitName = ?, barcode = ?, salePrice = ?, categoryId = ?, itemType = ?, tracksInventory = ?, isActive = ?
+WHERE id = ?;
+
+selectAllItemsByOrg:
+SELECT * FROM Item
+WHERE organizationId = :organizationId
+ORDER BY name COLLATE NOCASE;
+
+deactivateItem:
+UPDATE Item SET isActive = 0
+WHERE organizationId = :organizationId AND id = :id;
 
 upsertItemUnit:
 INSERT OR REPLACE INTO ItemUnit(id, organizationId, itemId, unitId, unitName, conversionToBase, isBase, isPurchase, isSales, barcode)
